@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F7F1EA" />
+<meta name="robots" content="noindex, nofollow" />
+<title>은희 숏폼 제작실 · 사진 올리고 버튼 두 번</title>
+<meta name="description" content="사진·영상 올리고 분위기 하나 고르면 문구·자막·음악까지 자동으로, 9:16 숏폼 영상이 바로 나오는 웹 앱. 설치·로그인·서버 없이 브라우저에서만 작동합니다." />
+<link rel="stylesheet" href="./styles.css?v=2" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">🎬</span>
+    <div>
+      <h1>은희 숏폼 제작실</h1>
+      <p>사진 올리고 버튼 두 번이면 끝</p>
+    </div>
+  </div>
+  <div class="badge-live">24시간 작동<br><small>서버 0원 · 설치 없음</small></div>
+</header>
+
+<main>
+
+  <!-- ===== 미리보기 ===== -->
+  <section class="card stage-card">
+    <div class="stage-wrap">
+      <canvas id="stage" width="720" height="1280"></canvas>
+      <div class="stage-hint" id="stageHint">사진을 올리면<br>여기에 바로 보여요</div>
+    </div>
+    <div class="transport">
+      <button class="btn primary sm" id="btnPlay" type="button">▶ 재생</button>
+      <button class="btn ghost sm" id="btnPause" type="button">⏸</button>
+      <div class="time" id="timeLabel">0.0 / 8.0초</div>
+      <button class="btn ghost sm" id="btnReplay" type="button">↺</button>
+    </div>
+  </section>
+
+  <!-- ===== STEP 1 ===== -->
+  <section class="card step">
+    <div class="step-head"><b class="no">STEP 1</b><span>사진·영상 올리기</span></div>
+    <label class="drop" id="dropZone">
+      <input type="file" id="fileMedia" accept="image/*,video/*" multiple hidden />
+      <span class="drop-ico">📷</span>
+      <b>사진·영상 올리기</b>
+      <span class="drop-sub">눌러서 고르기 · 끌어다 놓아도 돼요</span>
+    </label>
+    <div class="strip" id="mediaStrip"></div>
+    <p class="hint">여러 장 넣으면 순서대로 넘어가요. 정방형·가로 사진은 위아래 블러 배경 + 가운데 배치로 자동 처리해요.</p>
+  </section>
+
+  <!-- ===== STEP 2 ===== -->
+  <section class="card step">
+    <div class="step-head"><b class="no">STEP 2</b><span>분위기 고르기</span></div>
+    <div class="mood-grid" id="moodGrid">
+      <button class="mood" data-m="choice" type="button"><em>🔢</em><b>1·2·3 선택형</b><span>댓글 폭발</span></button>
+      <button class="mood" data-m="parenting" type="button"><em>🧸</em><b>감성 육아</b><span>알림창 자막</span></button>
+      <button class="mood" data-m="garden" type="button"><em>🪴</em><b>원예·꿀팁</b><span>2줄 제목</span></button>
+      <button class="mood" data-m="living" type="button"><em>🏠</em><b>살림·제품</b><span>깔끔 정보형</span></button>
+    </div>
+    <input type="text" id="kwInput" class="kw" placeholder="키워드 한 칸 (선택) 예: 겨울 화분 물주기, 저녁 메뉴" />
+    <p class="hint">버튼만 누르면 <b>문구·자막·효과음·BGM까지 자동으로</b> 세팅되고 바로 재생돼요. 다시 누르면 다른 문구로 바뀌어요.</p>
+    <p class="hint warn" id="privacyHint" hidden>⚠️ 개인정보로 볼 수 있는 단어가 있어요: <span id="privacyWords"></span> — 밖에 나가는 영상이면 빼는 게 안전해요.</p>
+  </section>
+
+  <!-- ===== STEP 3 ===== -->
+  <section class="card step">
+    <div class="step-head"><b class="no">STEP 3</b><span>저장</span></div>
+    <button class="btn primary block big" id="btnExport" type="button">🎬 영상 바로 저장</button>
+    <button class="btn ghost block mt10" id="btnCopyCapSimple" type="button">📋 인스타 캡션 복사</button>
+
+    <div class="capcut">
+      <button class="btn capcut-btn block" id="btnCapcut" type="button">📄 캡컷용 나레이션 대본 복사</button>
+      <div class="row gap mt10">
+        <button class="mini wide" id="btnCapcutTxt" type="button">⬇️ .txt로 저장</button>
+        <span class="capcut-note">대본은 캡컷에 그대로 붙여넣으면 돼요</span>
+      </div>
+      <div class="capcut-list" id="capcutList"></div>
+      <p class="hint" id="capcutFit" hidden></p>
+    </div>
+    <div class="exp-bar" id="expBar" hidden><i id="expFill"></i></div>
+    <p class="exp-note" id="expNote"></p>
+    <p class="fmt-note" id="fmtNote"></p>
+    <div id="expResult" class="exp-result" hidden></div>
+    <p class="hint">영상은 휴대폰·PC 다운로드 폴더에 저장돼요. 브라우저가 MP4를 지원하면 MP4, 아니면 WebM으로 저장됩니다.</p>
+  </section>
+
+  <!-- ===== 세부 조정 ===== -->
+  <details class="card adv" id="adv">
+    <summary>⚙️ 세부 조정 열기</summary>
+    <div class="body">
+
+      <details class="sub" open>
+        <summary>✨ 문구·멘트 다시 뽑기</summary>
+        <div class="sub-body">
+          <div class="chips wrap" id="catChips"></div>
+          <div class="row gap mt10">
+            <button class="btn primary wide" id="btnGen" type="button">✨ 문구·멘트 쫙 뽑기</button>
+            <button class="btn ghost" id="btnReroll" type="button">🎲 다른 조합</button>
+          </div>
+          <div id="genResult" class="gen" hidden>
+            <div class="gen-grid">
+              <label class="field"><span>상단 배지</span><input type="text" id="gBadge" /></label>
+              <label class="field"><span>제목 1줄 (0~3초 훅)</span><input type="text" id="gTitle1" /></label>
+              <label class="field"><span>제목 2줄</span><input type="text" id="gTitle2" /></label>
+              <label class="field"><span>하단 자막</span><input type="text" id="gSub" /></label>
+            </div>
+            <div id="choiceBox" hidden>
+              <div class="gen-grid">
+                <label class="field"><span>선택지 1</span><input type="text" id="gCh1" /></label>
+                <label class="field"><span>선택지 2</span><input type="text" id="gCh2" /></label>
+                <label class="field"><span>선택지 3</span><input type="text" id="gCh3" /></label>
+              </div>
+            </div>
+            <button class="mini mt10" id="btnApply" type="button">영상에 적용</button>
+
+            <div class="copy-block">
+              <div class="copy-head">
+                <span>📝 인스타 복붙용 캡션 + 해시태그</span>
+                <button class="mini" id="btnCopyCap" type="button">📋 캡션 복사</button>
+              </div>
+              <textarea id="gCaption" rows="8" spellcheck="false"></textarea>
+            </div>
+
+            <div class="copy-block">
+              <div class="copy-head">
+                <span>🎙️ 나레이션 대본 (또박또박 읽기용)</span>
+                <button class="mini" id="btnCopyNarr" type="button">📋 대본 복사</button>
+              </div>
+              <textarea id="gNarr" rows="8" spellcheck="false"></textarea>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="sub">
+        <summary>🎨 프리셋 · 디자인</summary>
+        <div class="sub-body">
+          <div class="preset-grid" id="presetGrid">
+            <button class="preset" data-p="choice" type="button"><b>1·2·3 선택형</b><span>댓글 폭발 · 번호로 고르기</span></button>
+            <button class="preset" data-p="vlog" type="button"><b>육아·감성 브이로그</b><span>아이폰 알림창 자막</span></button>
+            <button class="preset" data-p="garden" type="button"><b>모아꿀 원예·정보</b><span>상단 2줄 제목 + 주황 배지</span></button>
+            <button class="preset" data-p="free" type="button"><b>자유 편집</b><span>깔끔하게 직접 다 조절</span></button>
+          </div>
+          <label class="field mt10">
+            <span>폰트</span>
+            <select id="fontSel"></select>
+          </label>
+          <label class="switch mt10"><input type="checkbox" id="progressBar"> 하단 진행 바 표시</label>
+        </div>
+      </details>
+
+      <details class="sub">
+        <summary>🔤 자막 직접 고치기</summary>
+        <div class="sub-body">
+          <div class="gen-grid">
+            <label class="field"><span>배지 문구</span><input type="text" id="badgeText" /></label>
+            <label class="field"><span>제목 1줄</span><input type="text" id="title1" /></label>
+            <label class="field"><span>제목 2줄</span><input type="text" id="title2" /></label>
+            <label class="field"><span>하단 자막</span><input type="text" id="subText" /></label>
+            <label class="field"><span>하단 버튼 문구</span><input type="text" id="ctaText" /></label>
+          </div>
+          <div class="field mt10">
+            <span>자막이 나오는 시간</span>
+            <div class="slider-row">
+              <label>등장 <input type="range" id="subStart" min="0" max="30" step="0.5" value="0"><b id="subStartVal">0초</b></label>
+              <label>사라짐 <input type="range" id="subEnd" min="1" max="40" step="0.5" value="8"><b id="subEndVal">8초</b></label>
+            </div>
+          </div>
+          <div class="toggles mt10">
+            <label class="switch"><input type="checkbox" id="onBadge" checked> 배지</label>
+            <label class="switch"><input type="checkbox" id="onTitle" checked> 제목</label>
+            <label class="switch"><input type="checkbox" id="onSub" checked> 자막</label>
+            <label class="switch"><input type="checkbox" id="onChoices"> 1·2·3 선택지</label>
+            <label class="switch"><input type="checkbox" id="onCta"> 하단 버튼</label>
+            <label class="switch"><input type="checkbox" id="subBg" checked> 자막 배경 박스</label>
+          </div>
+        </div>
+      </details>
+
+      <details class="sub">
+        <summary>🎙️ 나레이션 (녹음 · 파일)</summary>
+        <div class="sub-body">
+          <p class="hint" style="margin:0 0 10px">AI 목소리는 쓰지 않아요. 대본을 캡컷에 넣거나, 내 목소리를 녹음하거나, 파일로 올리면 돼요.</p>
+          <div class="row gap">
+            <button class="btn primary wide" id="btnRec" type="button">🎙️ 녹음 시작</button>
+            <button class="btn danger" id="btnRecStop" type="button" disabled>⏹️ 중지</button>
+          </div>
+          <div class="rec-time" id="recTime" hidden>● <span id="recClock">0.0</span>초 녹음 중…</div>
+          <label class="btn ghost file block mt10">
+            📁 나레이션 파일 올리기 (.mp3 · .wav · .m4a)
+            <input type="file" id="fileNarr" accept="audio/*,.mp3,.wav,.m4a" hidden />
+          </label>
+          <div class="narr-box" id="narrBox" hidden>
+            <div class="narr-info">
+              <b id="narrName">나레이션</b>
+              <span id="narrDur">0.0초</span>
+            </div>
+            <div class="row gap">
+              <button class="mini" id="btnNarrPlay" type="button">▶ 들어보기</button>
+              <button class="mini" id="btnFitDur" type="button">영상 길이 맞추기</button>
+              <button class="mini" id="btnNarrDel" type="button">🗑 삭제</button>
+            </div>
+            <label class="switch mt10"><input type="checkbox" id="narrOn" checked> 나레이션 넣기</label>
+            <div class="slider-row mt10">
+              <label>볼륨 <input type="range" id="narrGain" min="0" max="100" value="100"><b id="narrGainVal">100%</b></label>
+              <label>시작 <input type="range" id="narrDelay" min="0" max="15" step="0.1" value="0"><b id="narrDelayVal">0.0초</b></label>
+            </div>
+          </div>
+          <div class="mix-note">
+            🎚️ 나레이션이 들어가면 <b>생활음은 자동으로 꺼지고</b> 나레이션 100% + 효과음 35% + BGM 12%로 섞여요.
+          </div>
+        </div>
+      </details>
+
+      <details class="sub">
+        <summary>🔊 사운드 직접 고르기</summary>
+        <div class="sub-body">
+          <div class="mixer-row">
+            <label class="switch"><input type="checkbox" id="bgmOn" checked> BGM</label>
+            <select id="bgmSel"></select>
+            <div class="slider-row"><label><input type="range" id="bgmGain" min="0" max="100" value="12"><b id="bgmGainVal">12%</b></label></div>
+          </div>
+          <div class="mixer-row">
+            <label class="switch"><input type="checkbox" id="ambOn"> 생활음</label>
+            <select id="ambSel"></select>
+            <div class="slider-row"><label><input type="range" id="ambGain" min="0" max="100" value="20"><b id="ambGainVal">20%</b></label></div>
+          </div>
+          <p class="hint" id="ambNote" hidden>나레이션이 있어서 생활음은 지금 자동으로 꺼져 있어요. (체크하면 켜집니다)</p>
+          <div class="sfx-block">
+            <div class="row between">
+              <span class="label">효과음</span>
+              <button class="mini" id="btnAddSfx" type="button">+ 효과음 추가</button>
+            </div>
+            <div id="sfxList"></div>
+            <div class="slider-row mt10">
+              <label>효과음 전체 <input type="range" id="sfxGain" min="0" max="100" value="35"><b id="sfxGainVal">35%</b></label>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <details class="sub">
+        <summary>📐 길이 · 화질 · 저장</summary>
+        <div class="sub-body">
+          <div class="row between">
+            <span class="label">영상 길이</span>
+            <div class="chips" id="durationChips">
+              <button data-d="8" class="chip">8초</button>
+              <button data-d="15" class="chip">15초</button>
+              <button data-d="20" class="chip">20초</button>
+              <button data-d="30" class="chip">30초</button>
+            </div>
+          </div>
+          <div class="row between mt10">
+            <span class="label">화질</span>
+            <div class="chips" id="resChips">
+              <button data-r="1080" class="chip">1080×1920</button>
+              <button data-r="720" class="chip">720×1280</button>
+            </div>
+          </div>
+          <label class="switch mt10"><input type="checkbox" id="kenBurns" checked> 사진에 부드러운 줌 넣기</label>
+          <button class="btn ghost block mt10" id="btnSave" type="button">💾 이 설정 저장</button>
+          <p class="hint" id="saveNote"></p>
+          <button class="btn ghost block mt10" id="btnDemo" type="button">예시 사진으로 해보기</button>
+          <details class="sub-details">
+            <summary>WebM으로 저장됐을 때 MP4로 바꾸는 법</summary>
+            <p class="hint">PC에서 <b>CloudConvert</b>나 <b>VLC</b>로 1분이면 변환돼요. 또는 이 앱을 <b>Chrome·Edge 최신 버전</b>에서 열면 대부분 MP4로 바로 저장됩니다.</p>
+          </details>
+        </div>
+      </details>
+
+    </div>
+  </details>
+
+  <footer class="foot">
+    <p>사진·목소리·설정은 <b>이 브라우저 밖으로 나가지 않아요.</b> 서버도, 계정도, 결제도 없습니다.</p>
+    <p class="tiny">은희 숏폼 제작실 · 100% 브라우저 실행 · 무료 상업용 폰트·음원 내장</p>
+  </footer>
+</main>
+
+<div class="actionbar">
+  <button class="btn ghost" id="btnCopyCap2" type="button">📋 캡션</button>
+  <button class="btn primary grow" id="btnExport2" type="button">🎬 영상 바로 저장</button>
+</div>
+
+<script src="./engine/copy-engine.js?v=2"></script>
+<script src="./engine/renderer.js?v=2"></script>
+<script src="./engine/audio.js?v=2"></script>
+<script src="./app.js?v=2"></script>
+</body>
+</html>
