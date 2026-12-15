@@ -633,7 +633,7 @@
       for (i = 0; i < words.length - 1; i++) {
         acc += (i ? 1 : 0) + words[i].length;
         if (acc > max) break;
-        if (acc >= 15 && CONN_RE.test(words[i])) {
+        if (acc >= 15 && words[i].length >= 3 && CONN_RE.test(words[i])) {
           best = i;
           if (acc >= 26) break;
         }
