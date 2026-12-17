@@ -223,7 +223,7 @@
     files.forEach(function (f) {
       var isVideo = (f.type || '').indexOf('video') === 0;
       var url = URL.createObjectURL(f);
-      var item = { id: ++clipSeq, type: isVideo ? 'video' : 'image', url: url, el: null, name: f.name };
+      var item = { id: ++clipSeq, type: isVideo ? 'video' : 'image', url: url, el: null, name: f.name, step: '', sub: '' };
       if (isVideo) {
         var v = document.createElement('video');
         v.src = url; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', '');
@@ -246,7 +246,7 @@
     var names = ['demo_03_snow.jpg', 'demo_05_beach.jpg', 'demo_02_field.jpg'];
     names.forEach(function (n) {
       var img = new Image();
-      var item = { id: ++clipSeq, type: 'image', url: './assets/demo/' + n, el: img, name: n };
+      var item = { id: ++clipSeq, type: 'image', url: './assets/demo/' + n, el: img, name: n, step: '', sub: '' };
       img.onload = function () { refreshMedia(); };
       img.src = item.url;
       state.clips.push(item);
@@ -297,6 +297,7 @@
     });
 
     $('stageHint').style.display = state.clips.length ? 'none' : 'flex';
+    renderStepInputs();
     draw(pausedAt);
     updateTimeLabel();
   }
@@ -331,13 +332,64 @@
     } else if (p === 'garden') {
       state.texts.choices.on = false;
       state.texts.cta.on = true;
+    } else if (p === 'zipnunu') {
+      // 상단 배지·제목·버튼 없이, 하단 1/3에 단계 배지 + 2줄 테두리 자막만
+      state.texts.badge.on = false;
+      state.texts.title.on = false;
+      state.texts.choices.on = false;
+      state.texts.cta.on = false;
+      state.texts.subtitle.on = true;
+      state.texts.subtitle.start = 0;
+      state.texts.subtitle.end = state.duration;
+      state.style.subBg = false;
+      if (!silent) state.style.font = 'pretendard-b';
     }
     syncTextInputs();
+    renderStepInputs();
     draw(pausedAt);
     if (!silent) toast('프리셋 적용: ' + presetName(p));
   }
   function presetName(p) {
-    return ({ choice: '1·2·3 선택형', vlog: '육아·감성 브이로그', garden: '모아꿀 원예·정보', free: '자유 편집' })[p] || p;
+    return ({ choice: '1·2·3 선택형', vlog: '육아·감성 브이로그', garden: '모아꿀 원예·정보', free: '자유 편집', zipnunu: '집누누형 (단계배지+2줄자막)' })[p] || p;
+  }
+
+  /* ---------- 집누누형: 컷별 단계 배지 · 자막 입력 ---------- */
+  function renderStepInputs() {
+    var box = $('stepBox'), list = $('stepList');
+    if (!box || !list) return;
+    box.hidden = !(state.preset === 'zipnunu' && state.clips.length);
+    if (box.hidden) return;
+    list.innerHTML = '';
+    state.clips.forEach(function (c, i) {
+      var row = document.createElement('div');
+      row.className = 'step-row';
+      var n = document.createElement('span');
+      n.className = 'step-n';
+      n.textContent = (i + 1) + '컷';
+      var inp = document.createElement('input');
+      inp.type = 'text';
+      inp.value = c.step || '';
+      inp.placeholder = i === 0 ? '단계 배지 · 예: 1. 남은 샴푸' : (i === 1 ? '단계 배지 · 예: 2. 펌프 분리' : '단계 배지 · 예: ' + (i + 1) + '. 다음 단계');
+      inp.oninput = function () { c.step = inp.value; draw(pausedAt); };
+      row.appendChild(n);
+      row.appendChild(inp);
+      list.appendChild(row);
+
+      var srow = document.createElement('div');
+      srow.className = 'step-row sub';
+      var sn = document.createElement('span');
+      sn.className = 'step-n';
+      sn.textContent = '자막';
+      var st = document.createElement('textarea');
+      st.rows = 2;
+      st.spellcheck = false;
+      st.value = c.sub || '';
+      st.placeholder = '이 컷 자막 2줄 (엔터로 줄바꿈 · 비우면 아래 하단 자막 그대로)';
+      st.oninput = function () { c.sub = st.value; draw(pausedAt); };
+      srow.appendChild(sn);
+      srow.appendChild(st);
+      list.appendChild(srow);
+    });
   }
 
   /* ---------- 문구 엔진 ---------- */

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow" />
 <title>은희 숏폼 제작실 · 사진 올리고 버튼 두 번</title>
 <meta name="description" content="사진·영상 올리고 분위기 하나 고르면 문구·자막·음악까지 자동으로, 9:16 숏폼 영상이 바로 나오는 웹 앱. 설치·로그인·서버 없이 브라우저에서만 작동합니다." />
-<link rel="stylesheet" href="./styles.css?v=2" />
+<link rel="stylesheet" href="./styles.css?v=3" />
 </head>
 <body>
 
@@ -48,7 +48,11 @@
       <span class="drop-sub">눌러서 고르기 · 끌어다 놓아도 돼요</span>
     </label>
     <div class="strip" id="mediaStrip"></div>
-    <p class="hint">여러 장 넣으면 순서대로 넘어가요. 정방형·가로 사진은 위아래 블러 배경 + 가운데 배치로 자동 처리해요.</p>
+    <div class="stepbox" id="stepBox" hidden>
+      <p class="hint" style="margin:6px 0 8px"><b>집누누형 · 컷마다 단계 배지 + 자막</b> — 배지를 비우면 그 컷은 배지가 숨어요. 이 컷 자막을 비우면 아래 '하단 자막'이 그대로 들어가요.</p>
+      <div id="stepList"></div>
+    </div>
+    <p class="hint">여러 장 넣으면 순서대로 넘어가요. 정방형·가로 사진은 위아래 블러 배경 + 가운데 배치로 자동 처리해요. (집누누형은 꽉 차게 잘라 넣어요)</p>
   </section>
 
   <!-- ===== STEP 2 ===== -->
@@ -143,6 +147,7 @@
             <button class="preset" data-p="vlog" type="button"><b>육아·감성 브이로그</b><span>아이폰 알림창 자막</span></button>
             <button class="preset" data-p="garden" type="button"><b>모아꿀 원예·정보</b><span>상단 2줄 제목 + 주황 배지</span></button>
             <button class="preset" data-p="free" type="button"><b>자유 편집</b><span>깔끔하게 직접 다 조절</span></button>
+            <button class="preset" data-p="zipnunu" type="button"><b>집누누형 (단계배지+2줄자막)</b><span>풀화면 · 하단 단계 알약 + 테두리 자막</span></button>
           </div>
           <label class="field mt10">
             <span>폰트</span>
@@ -159,7 +164,7 @@
             <label class="field"><span>배지 문구</span><input type="text" id="badgeText" /></label>
             <label class="field"><span>제목 1줄</span><input type="text" id="title1" /></label>
             <label class="field"><span>제목 2줄</span><input type="text" id="title2" /></label>
-            <label class="field"><span>하단 자막</span><input type="text" id="subText" /></label>
+            <label class="field"><span>하단 자막 <em class="tip">엔터 = 줄바꿈 · 집누누형은 2줄까지</em></span><textarea id="subText" rows="2" spellcheck="false"></textarea></label>
             <label class="field"><span>하단 버튼 문구</span><input type="text" id="ctaText" /></label>
           </div>
           <div class="field mt10">
@@ -286,9 +291,9 @@
   <button class="btn primary grow" id="btnExport2" type="button">🎬 영상 바로 저장</button>
 </div>
 
-<script src="./engine/copy-engine.js?v=2"></script>
-<script src="./engine/renderer.js?v=2"></script>
-<script src="./engine/audio.js?v=2"></script>
-<script src="./app.js?v=2"></script>
+<script src="./engine/copy-engine.js?v=3"></script>
+<script src="./engine/renderer.js?v=3"></script>
+<script src="./engine/audio.js?v=3"></script>
+<script src="./app.js?v=3"></script>
 </body>
 </html>

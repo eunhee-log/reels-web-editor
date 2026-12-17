@@ -1,6 +1,6 @@
 /* ============================================================
    은희 숏폼 제작실 · 캔버스 렌더러
-   9:16 (1080×1920 / 720×1280) · 프리셋 4종 · Ken Burns · 자막 타임라인
+   9:16 (1080×1920 / 720×1280) · 프리셋 5종 · Ken Burns · 자막 타임라인
    ============================================================ */
 (function (global) {
   'use strict';
@@ -125,7 +125,7 @@
     ctx.drawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
   }
 
-  function drawMedia(ctx, item, W, H, progress, kenBurns) {
+  function drawMedia(ctx, item, W, H, progress, kenBurns, preset) {
     var src = item.el;
     if (!src) return;
     var sw = src.videoWidth || src.naturalWidth || src.width || 1;
@@ -137,6 +137,14 @@
     ctx.save();
     ctx.fillStyle = '#0f0d0c';
     ctx.fillRect(0, 0, W, H);
+
+    // 집누누형: 상하 여백 없이 어떤 비율이든 꽉 채운다 (정방형·가로는 가운데 기준 크롭)
+    if (preset === 'zipnunu') {
+      var panZ = (progress - 0.5) * W * 0.012;
+      drawCover(ctx, src, W, H, kb, panZ, -(kb - 1) * H * 0.22);
+      ctx.restore();
+      return;
+    }
 
     if (Math.abs(aspect - target) < 0.13) {
       // 세로 영상/사진 → 꽉 차게
@@ -154,7 +162,17 @@
     ctx.restore();
   }
 
-  function scrims(ctx, W, H, strength) {
+  function scrims(ctx, W, H, strength, preset) {
+    if (preset === 'zipnunu') {
+      // 상단은 완전히 비우고, 하단 자막 자리만 살짝 어둡게
+      var gz = ctx.createLinearGradient(0, H * 0.46, 0, H);
+      gz.addColorStop(0, 'rgba(10,8,7,0)');
+      gz.addColorStop(0.55, 'rgba(10,8,7,0.20)');
+      gz.addColorStop(1, 'rgba(10,8,7,0.52)');
+      ctx.fillStyle = gz;
+      ctx.fillRect(0, H * 0.46, W, H * 0.54);
+      return;
+    }
     var g1 = ctx.createLinearGradient(0, 0, 0, H * 0.38);
     g1.addColorStop(0, 'rgba(12,10,9,' + (0.55 * strength) + ')');
     g1.addColorStop(1, 'rgba(12,10,9,0)');
@@ -386,6 +404,114 @@
     ctx.restore();
   }
 
+  /* ---------- 집누누형: 단계 알약 배지 + 2줄 테두리 자막 ---------- */
+  // 단어(공백) 단위 줄바꿈 — 한글 자막이 어절 중간에서 끊기지 않는다
+  function wrapWords(ctx, text, maxWidth) {
+    var out = [];
+    String(text || '').split('\n').forEach(function (para) {
+      var words = String(para).trim().split(/\s+/).filter(Boolean);
+      if (!words.length) return;
+      var line = '';
+      words.forEach(function (w) {
+        var test = line ? line + ' ' + w : w;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          out.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      });
+      if (line) out.push(line);
+    });
+    return out;
+  }
+
+  function drawStepCaption(ctx, W, H, state, alpha, stepText, clipSub) {
+    var s = state.texts.subtitle;
+    var step = String(stepText || '').trim();
+    var subText = String(clipSub || '').trim() || String(s.text || '');
+    var subOn = s.on !== false && String(subText).trim();
+    if (!step && !subOn) return;
+
+    var fs = Math.round(W * 0.043);          // 1080 기준 약 46px
+    var lh = Math.round(fs * 1.3);
+    var maxW = W * 0.84;
+    var bottomY = H * 0.818;                 // 아이콘·프로필 영역 바로 위
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // 자막 2줄: 단어 단위로 끊고, 2줄을 넘으면 글자를 조금씩 줄여서 맞춘다
+    var lines = [];
+    if (subOn) {
+      for (var k = 0; k < 4; k++) {
+        ctx.font = '700 ' + fs + 'px ' + family(state.style.font);
+        lh = Math.round(fs * 1.3);
+        lines = wrapWords(ctx, subText, maxW).filter(function (l) { return String(l).length; });
+        if (lines.length <= 2) break;
+        fs = Math.round(fs * 0.92);
+      }
+      if (lines.length > 2) {
+        lines = lines.slice(0, 2);
+        lines[1] = lines[1].slice(0, Math.max(1, lines[1].length - 1)) + '…';
+      }
+    }
+
+    if (lines.length) {
+      var blockTop = bottomY - lines.length * lh;
+      ctx.lineJoin = 'round';
+      ctx.miterLimit = 2;
+      ctx.lineWidth = Math.max(4, fs * 0.15);
+      ctx.strokeStyle = 'rgba(34,21,10,0.94)';   // 짙은 갈색 테두리
+      ctx.shadowColor = 'rgba(0,0,0,0.45)';
+      ctx.shadowBlur = fs * 0.34;
+      lines.forEach(function (l, i) {
+        var y = blockTop + lh * (i + 0.5);
+        ctx.strokeText(l, W / 2, y);
+      });
+      ctx.shadowColor = 'rgba(0,0,0,0)';
+      ctx.fillStyle = state.style.subColor || '#FFFFFF';
+      lines.forEach(function (l, i) {
+        var y = blockTop + lh * (i + 0.5);
+        ctx.fillText(l, W / 2, y);
+      });
+    }
+
+    // 단계 알약 배지 (자막 바로 위 중앙)
+    if (step) {
+      var fsB = Math.round(W * 0.031);          // 1080 기준 약 33px
+      var padX = fsB * 0.92, padY = fsB * 0.52;
+      var bh = fsB + padY * 2;
+      var gap = fsB * 0.58;
+      var anchor = lines.length ? (bottomY - lines.length * lh) : bottomY;
+      var by = anchor - gap - bh;
+
+      ctx.font = '800 ' + fsB + 'px ' + family(state.style.badgeFont || state.style.font);
+      var tw = ctx.measureText(step).width;
+      var bw = Math.min(W * 0.78, tw + padX * 2);
+      var bx = (W - bw) / 2;
+
+      ctx.shadowColor = 'rgba(0,0,0,0.35)';
+      ctx.shadowBlur = fsB * 0.35;
+      ctx.fillStyle = 'rgba(20,20,20,0.78)';
+      roundRect(ctx, bx, by, bw, bh, bh / 2);
+      ctx.fill();
+      ctx.shadowColor = 'rgba(0,0,0,0)';
+
+      ctx.fillStyle = '#FDE68A';                 // 연한 크림/노랑
+      ctx.textBaseline = 'middle';
+      var t = step;
+      if (tw > bw - padX * 2) {                  // 알약 폭을 넘으면 말줄임
+        while (t.length > 2 && ctx.measureText(t + '…').width > bw - padX * 2) t = t.slice(0, -1);
+        t = t + '…';
+      }
+      ctx.fillText(t, W / 2, by + bh / 2 + fsB * 0.03);
+    }
+    ctx.restore();
+  }
+
   /* ---------- 하단 CTA ---------- */
   function drawCta(ctx, W, H, state, alpha) {
     var c = state.texts.cta;
@@ -444,8 +570,8 @@
     var local = clamp((t - idx * per) / per, 0, 1);
     var item = clips[idx];
 
-    drawMedia(ctx, item, W, H, local, state.kenBurns);
-    scrims(ctx, W, H, state.preset === 'vlog' ? 0.9 : 1);
+    drawMedia(ctx, item, W, H, local, state.kenBurns, state.preset);
+    scrims(ctx, W, H, state.preset === 'vlog' ? 0.9 : 1, state.preset);
 
     var texts = state.texts;
     var titleA = alphaAt(t, texts.title.start, texts.title.end);
@@ -454,9 +580,12 @@
     var ctaA = alphaAt(t, texts.cta.start, texts.cta.end);
     var badgeA = alphaAt(t, 0, state.duration, 0.4);
 
-    drawBadge(ctx, W, H, state, badgeA);
+    if (state.preset !== 'zipnunu') drawBadge(ctx, W, H, state, badgeA);
 
-    if (state.preset === 'choice') {
+    if (state.preset === 'zipnunu') {
+      // 상단 비움 · 하단 1/3에 단계 배지 + 2줄 테두리 자막만
+      drawStepCaption(ctx, W, H, state, subA, item.step, item.sub);
+    } else if (state.preset === 'choice') {
       drawTitle(ctx, W, H, state, titleA, H * 0.15);
       drawSubtitle(ctx, W, H, state, subA, H * 0.44);
       drawChoices(ctx, W, H, state, chA);
