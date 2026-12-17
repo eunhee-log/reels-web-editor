@@ -519,7 +519,7 @@
     if (gen.choices) {
       t.choices.items = [$('gCh1').value, $('gCh2').value, $('gCh3').value];
     }
-    if (gen.preset && gen.preset !== state.preset) {
+    if (gen.preset && gen.preset !== state.preset && state.preset !== 'zipnunu') {
       setPreset(gen.preset, true);
     } else {
       syncTextInputs();
