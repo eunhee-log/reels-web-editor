@@ -358,9 +358,9 @@
     ctx.font = `${weight} ${Math.max(1, Math.round(size))}px ${FONT}`;
   }
 
-  function roundRectPath(ctx, x, y, w, h, r) {
+  function roundRectPath(ctx, x, y, w, h, r, keep) {
     const rr = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
+    if (!keep) ctx.beginPath();
     if (ctx.roundRect) { ctx.roundRect(x, y, w, h, rr); return; }
     ctx.moveTo(x + rr, y);
     ctx.lineTo(x + w - rr, y);
@@ -496,7 +496,7 @@
       ctx.fillText(l, W / 2, y + padY + i * lineH + (lineH - fit.size) / 2);
     });
 
-    return { x, y, w, h, bottom: y + h + 24 * s };
+    return { x, y, w, h, bottom: y + h + 30 * s };
   }
 
   function drawNarration(ctx, text, W, H, s, fs) {
@@ -534,15 +534,15 @@
     return { x, y, w, h };
   }
 
-  function drawBubble(ctx, text, tail, box, s, fs) {
-    const tailLen = 44 * s;
+  function drawBubble(ctx, text, tailDir, box, s, fs) {
+    const tailLen = 50 * s;
     const padX = 44 * s, padY = 38 * s;
 
     const bb = { x: box.x, y: box.y, w: box.w, h: box.h };
-    if (tail === 'down') bb.h -= tailLen;
-    if (tail === 'up') { bb.y += tailLen; bb.h -= tailLen; }
-    if (tail === 'left') { bb.x += tailLen * 0.5; bb.w -= tailLen * 0.5; }
-    if (tail === 'right') { bb.w -= tailLen * 0.5; }
+    if (tailDir === 'down') bb.h -= tailLen;
+    if (tailDir === 'up') { bb.y += tailLen; bb.h -= tailLen; }
+    if (tailDir === 'left') { bb.x += tailLen * 0.5; bb.w -= tailLen * 0.5; }
+    if (tailDir === 'right') bb.w -= tailLen * 0.5;
 
     const fit = fitBlock(ctx, text, {
       size: 54 * s * fs, minSize: 32 * s, weight: '700',
@@ -558,47 +558,63 @@
     const h = Math.min(bb.h, fit.lines.length * lineH + padY * 2);
 
     let x, y;
-    if (tail === 'left') x = bb.x + bb.w - w;
-    else if (tail === 'right') x = bb.x;
+    if (tailDir === 'left') x = bb.x + bb.w - w;
+    else if (tailDir === 'right') x = bb.x;
     else x = bb.x + (bb.w - w) / 2;
 
-    if (tail === 'down') y = bb.y;
-    else if (tail === 'up') y = bb.y + bb.h - h;
+    if (tailDir === 'down') y = bb.y;
+    else if (tailDir === 'up') y = bb.y + bb.h - h;
     else y = bb.y + (bb.h - h) * 0.34;
 
     const fill = state.bubble === 'soft' ? '#FFF8EA' : '#FFFFFF';
 
-    // 꼬리 위치 계산
-    let tailPath = null, tailStroke = null;
-    if (tail === 'down') {
+    // 꼬리 좌표 — 몸통 안쪽(inset)까지 파고들어 이음매를 덮는다
+    const inset = 12 * s;
+    let shape = null;
+    if (tailDir === 'down') {
       const cx = x + w * 0.3;
-      tailPath = [[cx - 30 * s, y + h - 6 * s], [cx - 48 * s, y + h + tailLen], [cx + 28 * s, y + h - 6 * s]];
-    } else if (tail === 'up') {
+      shape = {
+        a: [cx - 34 * s, y + h - inset], b: [cx + 30 * s, y + h - inset],
+        c: [cx - 16 * s, y + h + tailLen],
+        ea: [cx - 34 * s, y + h], eb: [cx + 30 * s, y + h]
+      };
+    } else if (tailDir === 'up') {
       const cx = x + w * 0.68;
-      tailPath = [[cx - 28 * s, y + 6 * s], [cx + 44 * s, y - tailLen], [cx + 30 * s, y + 6 * s]];
-    } else if (tail === 'left') {
-      const cy = y + h * 0.68;
-      tailPath = [[x + 8 * s, cy - 28 * s], [x - tailLen, cy + 34 * s], [x + 8 * s, cy + 26 * s]];
-    } else if (tail === 'right') {
-      const cy = y + h * 0.68;
-      tailPath = [[x + w - 8 * s, cy - 28 * s], [x + w + tailLen, cy + 34 * s], [x + w - 8 * s, cy + 26 * s]];
+      shape = {
+        a: [cx + 30 * s, y + inset], b: [cx - 34 * s, y + inset],
+        c: [cx + 14 * s, y - tailLen],
+        ea: [cx + 30 * s, y], eb: [cx - 34 * s, y]
+      };
+    } else if (tailDir === 'left') {
+      const cy = y + h * 0.66;
+      shape = {
+        a: [x + inset, cy - 30 * s], b: [x + inset, cy + 30 * s],
+        c: [x - tailLen, cy + 16 * s],
+        ea: [x, cy - 30 * s], eb: [x, cy + 30 * s]
+      };
+    } else if (tailDir === 'right') {
+      const cy = y + h * 0.66;
+      shape = {
+        a: [x + w - inset, cy - 30 * s], b: [x + w - inset, cy + 30 * s],
+        c: [x + w + tailLen, cy + 16 * s],
+        ea: [x + w, cy - 30 * s], eb: [x + w, cy + 30 * s]
+      };
     }
 
-    // 본체 (그림자)
+    // 본체 + 꼬리 한 번에 채움 (그림자)
     ctx.save();
     ctx.shadowColor = 'rgba(92,64,51,.20)';
     ctx.shadowBlur = 20 * s;
     ctx.shadowOffsetY = 7 * s;
     ctx.fillStyle = fill;
-    if (tailPath) {
-      ctx.beginPath();
-      ctx.moveTo(tailPath[0][0], tailPath[0][1]);
-      ctx.lineTo(tailPath[1][0], tailPath[1][1]);
-      ctx.lineTo(tailPath[2][0], tailPath[2][1]);
+    ctx.beginPath();
+    roundRectPath(ctx, x, y, w, h, 34 * s, true);
+    if (shape) {
+      ctx.moveTo(shape.a[0], shape.a[1]);
+      ctx.lineTo(shape.c[0], shape.c[1]);
+      ctx.lineTo(shape.b[0], shape.b[1]);
       ctx.closePath();
-      ctx.fill();
     }
-    roundRectPath(ctx, x, y, w, h, 34 * s);
     ctx.fill();
     ctx.restore();
 
@@ -608,11 +624,21 @@
     ctx.lineJoin = 'round';
     roundRectPath(ctx, x, y, w, h, 34 * s);
     ctx.stroke();
-    if (tailPath) {
+
+    if (shape) {
+      // 이음매 덮기
       ctx.beginPath();
-      ctx.moveTo(tailPath[0][0], tailPath[0][1]);
-      ctx.lineTo(tailPath[1][0], tailPath[1][1]);
-      ctx.lineTo(tailPath[2][0], tailPath[2][1]);
+      ctx.moveTo(shape.a[0], shape.a[1]);
+      ctx.lineTo(shape.c[0], shape.c[1]);
+      ctx.lineTo(shape.b[0], shape.b[1]);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      // 꼬리 테두리 (몸통 가장자리 → 꼭짓점 → 몸통 가장자리)
+      ctx.beginPath();
+      ctx.moveTo(shape.ea[0], shape.ea[1]);
+      ctx.lineTo(shape.c[0], shape.c[1]);
+      ctx.lineTo(shape.eb[0], shape.eb[1]);
       ctx.stroke();
     }
 
@@ -628,13 +654,24 @@
       ty += lineH;
     });
 
-    return { x: x - tailLen * (tail === 'left' ? 1 : 0), y: y - tailLen * (tail === 'up' ? 1 : 0), w: w + (tail === 'left' || tail === 'right' ? tailLen : 0), h: h + (tail === 'up' || tail === 'down' ? tailLen : 0) };
+    const rect = { x, y, w, h };
+    if (tailDir === 'down') rect.h += tailLen;
+    if (tailDir === 'up') { rect.y -= tailLen; rect.h += tailLen; }
+    if (tailDir === 'left') { rect.x -= tailLen; rect.w += tailLen; }
+    if (tailDir === 'right') rect.w += tailLen;
+    return rect;
   }
 
   function drawSfx(ctx, text, W, H, s, fs, avoid, topY, narrRect) {
-    const size = 58 * s * fs;
+    let size = 58 * s * fs;
     setFont(ctx, '800', size);
-    const tw = Math.min(ctx.measureText(text).width, W - 200 * s);
+    let tw = ctx.measureText(text).width;
+    const capW = W * 0.66;
+    if (tw > capW) {
+      size = Math.max(24 * s, size * capW / tw);
+      setFont(ctx, '800', size);
+      tw = ctx.measureText(text).width;
+    }
     const th = size * 1.15;
     const bottomLimit = (narrRect ? narrRect.y : H - 62 * s) - 24 * s;
 
@@ -691,7 +728,6 @@
       avoid.push({ x: t.x, y: t.y, w: t.w, h: t.h });
       boxTop = t.bottom;
     }
-
     const { dialogue, narration } = splitLines(cut);
 
     let narrRect = null;
@@ -927,9 +963,8 @@
     }
     host.innerHTML = state.cuts.map((cut, i) => `
       <div class="thumb" data-act="view" data-id="${cut.id}">
+        <div class="thumb-top"><b>${i + 1}컷</b>${cut.approved && allChecks(cut) ? '<span>승인</span>' : ''}</div>
         <canvas data-cut="${cut.id}" data-scale="0.26"></canvas>
-        <span class="tno">${i + 1}컷</span>
-        ${cut.approved && allChecks(cut) ? '<span class="tok">승인</span>' : ''}
       </div>`).join('');
     $('#renderNote').textContent = '탭하면 크게 볼 수 있어요.';
   }
