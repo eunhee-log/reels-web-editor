@@ -859,7 +859,7 @@
           <div class="tailbox"><label>꼬리</label>
             <select class="sel" data-field="tail">${tailOptions(cut.tail)}</select></div>
           <button class="mini-btn" type="button" data-act="view">크게 보기</button>
-          <button class="mini-btn" type="button" data-act="copy">프롬프트 복사</button>
+          <button class="mini-btn" type="button" data-act="copy">1컷 프롬프트 복사</button>
           <label class="mini-btn accent drop-in">이미지 넣기<input type="file" accept="image/*" hidden data-role="file" data-id="${cut.id}"></label>
           <button class="mini-btn accent" type="button" data-act="gen">AI 생성</button>
           <button class="mini-btn" type="button" data-act="png">이 컷 PNG</button>
@@ -947,7 +947,7 @@
       return `<div class="genrow" data-id="${cut.id}">
         <span class="gn">${i + 1}</span>
         <span class="gstat ${rec ? 'have' : ''}">${rec ? (rec.source === 'api' ? 'AI 원화 완료' : '이미지 등록됨') : '이미지 없음'}</span>
-        <button class="mini-btn" type="button" data-act="copy">프롬프트</button>
+        <button class="mini-btn" type="button" data-act="copy">1컷 프롬프트</button>
         <label class="mini-btn drop-in">이미지<input type="file" accept="image/*" hidden data-role="file" data-id="${cut.id}"></label>
         <button class="mini-btn accent" type="button" data-act="gen">AI 생성</button>
       </div>`;
