@@ -64,7 +64,7 @@ code{background:#F4EBDD;border-radius:6px;padding:1px 5px;font-size:.88em;color:
   position:sticky;top:0;z-index:40;
   display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;
   padding:8px 16px 10px;max-width:520px;margin:0 auto;
-  background:linear-gradient(180deg, rgba(248,242,233,.98) 72%, rgba(248,242,233,0));
+  background:linear-gradient(180deg, #F8F2E9 0%, #F8F2E9 84%, rgba(248,242,233,0));
   -webkit-overflow-scrolling:touch;
 }
 .stepnav::-webkit-scrollbar{display:none;}
