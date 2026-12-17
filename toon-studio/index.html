@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#F8F2E9" />
+<meta name="robots" content="noindex, nofollow" />
+<title>여기다툰 자동 제작실 V1.0</title>
+<meta name="description" content="대본표를 붙여넣으면 컷 카드로 나누고, 그림체를 고정하고, 컷별 원화와 한글 대사를 1080×1350 캐러셀로 합성해 검수 후 ZIP으로 한 번에 저장하는 웹 앱. 설치·로그인 없이 브라우저에서만 동작합니다." />
+<link rel="stylesheet" href="./styles.css?v=1" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">🎨</span>
+    <div>
+      <h1>여기다툰 자동 제작실 <small>V1.0</small></h1>
+      <p>대본 → 그림 → 대사 → 검수 → 일괄 저장</p>
+    </div>
+  </div>
+  <div class="badge-live">브라우저에서만<br><small>서버 전송 없음</small></div>
+</header>
+
+<nav class="stepnav" id="stepNav" aria-label="단계 바로가기">
+  <a href="#s1" data-step="s1"><b>01</b> 대본</a>
+  <a href="#s2" data-step="s2"><b>02</b> 그림체</a>
+  <a href="#s3" data-step="s3"><b>03</b> 이미지</a>
+  <a href="#s4" data-step="s4"><b>04</b> 대사</a>
+  <a href="#s5" data-step="s5"><b>05</b> 검수</a>
+  <a href="#s6" data-step="s6"><b>06</b> 저장</a>
+</nav>
+
+<main>
+
+  <!-- ================= 히어로 ================= -->
+  <section class="card hero" id="top">
+    <div class="hero-head">
+      <span class="hero-ico" aria-hidden="true">🖥️</span>
+      <div>
+        <h2>여기다툰 제작 프로그램</h2>
+        <p>대본 입력부터 이미지 생성, 검수, 일괄 저장까지</p>
+        <span class="pill">로컬 실행 버전</span>
+        <span class="pill pill-soft" id="heroCount">0컷</span>
+      </div>
+    </div>
+    <ul class="hero-list">
+      <li><a href="#s1"><span class="hi" aria-hidden="true">📝</span><b>01. 대본 입력</b><em>컷별 상황, 대사, 표정, 행동</em></a></li>
+      <li><a href="#s2"><span class="hi" aria-hidden="true">🎨</span><b>02. 그림체 고정</b><em>기존 캐릭터 참고 이미지 등록</em></a></li>
+      <li><a href="#s3"><span class="hi" aria-hidden="true">🖼️</span><b>03. 컷별 이미지</b><em>한 번에 한 장면만</em></a></li>
+      <li><a href="#s4"><span class="hi" aria-hidden="true">💬</span><b>04. 한글 대사 자동 합성</b><em>글자 크기 조절 및 줄바꿈</em></a></li>
+      <li><a href="#s5"><span class="hi" aria-hidden="true">✅</span><b>05. 최종 검수</b><em>미승인 컷이 있으면 내보내기 차단</em></a></li>
+      <li><a href="#s6"><span class="hi" aria-hidden="true">⬇️</span><b>06. 일괄 저장</b><em>1080×1350 독립 PNG · 순서대로 ZIP</em></a></li>
+    </ul>
+  </section>
+
+  <!-- ================= 01 대본 입력 ================= -->
+  <section class="card step" id="s1">
+    <div class="step-head"><b class="no">01</b><span>대본 입력</span><small>컷별 상황, 대사, 표정, 행동</small></div>
+
+    <p class="hint">
+      고정 대본표(<code>| 컷 | 상황·배경 | 인물 표정·행동 | 대사·독백 | 효과음·개그 연출 |</code>)나
+      간단한 2열 표(<code>| 컷 | 장면·대사 |</code>), 번호 목록(<code>1. 대사</code>)을 그대로 붙여넣으면 컷 카드로 나눠요.
+    </p>
+
+    <textarea id="scriptInput" class="ta" rows="7" spellcheck="false"
+      placeholder="| 컷 | 상황·배경 | 인물 표정·행동 | 대사·독백 | 효과음·개그 연출 |&#10;|---|---|---|---|---|&#10;| 1 | 거실, 저녁 | 엄마가 소파에 앉아 폰을 본다 | 오늘은 진짜 쉬는 날이야 | 따뜻한 조명 |&#10;| 2 | 부엌 | 두 딸이 달려온다 | 엄마! 나 물! | 우르르"></textarea>
+
+    <div class="btnrow">
+      <button class="btn primary" id="btnParse" type="button">컷 카드로 나누기</button>
+      <button class="btn ghost" id="btnSample" type="button">샘플 대본</button>
+      <button class="btn ghost" id="btnClear" type="button">비우기</button>
+    </div>
+    <p class="note" id="parseInfo">아직 나눈 컷이 없어요. 대본을 붙여넣고 <b>컷 카드로 나누기</b>를 눌러 주세요.</p>
+
+    <div class="hookbox">
+      <label for="hookInput">표지 후킹 문구 <small>(1컷 위에 얹혀요 · 규칙 10: 후킹 문구 외 계정명·회차는 넣지 않음)</small></label>
+      <input id="hookInput" class="inp" type="text" maxlength="80" placeholder="예: 엄마는 주방에서 퇴근할 수 없다" />
+    </div>
+
+    <div class="cut-stack" id="cutStack"></div>
+    <div class="btnrow">
+      <button class="btn ghost sm" id="btnAddCut" type="button">+ 컷 추가</button>
+      <span class="note" style="margin:0;align-self:center">4~10컷까지 자유롭게</span>
+    </div>
+  </section>
+
+  <!-- ================= 02 그림체 ================= -->
+  <section class="card step" id="s2">
+    <div class="step-head"><b class="no">02</b><span>그림체 고정</span><small>기존 캐릭터 참고 이미지 등록</small></div>
+
+    <label class="flabel" for="stylePrompt">공통 그림체 프롬프트 <small>(모든 컷에 똑같이 붙어요)</small></label>
+    <textarea id="stylePrompt" class="ta ta-sm" rows="10" spellcheck="false"></textarea>
+    <div class="btnrow">
+      <button class="btn ghost sm" id="btnStyleReset" type="button">기본값으로</button>
+      <button class="btn ghost sm" id="btnCopyStyle" type="button">그림체+캐릭터 복사</button>
+    </div>
+
+    <h3 class="sub-h">등장인물 5종 <small>필요한 인물만 남기고 고쳐도 돼요</small></h3>
+    <div class="chars" id="charEditor"></div>
+
+    <h3 class="sub-h">캐릭터 참고 이미지 <small>최대 3장 · 이 브라우저에만 저장</small></h3>
+    <label class="drop" id="refDrop">
+      <input type="file" id="refInput" accept="image/*" multiple hidden />
+      <span class="drop-ico" aria-hidden="true">🖼️</span>
+      <b>참고 이미지 등록</b>
+      <span class="drop-sub">눌러서 고르기 · 끌어다 놓아도 돼요</span>
+    </label>
+    <div class="ref-strip" id="refStrip"></div>
+    <p class="note">참고 이미지는 프롬프트 복사문에 “첨부 이미지의 얼굴·체형·머리·선 굵기 유지” 조건으로 함께 전달돼요. 외부로 전송되지 않습니다.</p>
+  </section>
+
+  <!-- ================= 03 이미지 ================= -->
+  <section class="card step" id="s3">
+    <div class="step-head"><b class="no">03</b><span>컷별 이미지 준비·생성</span><small>한 번에 한 장면만</small></div>
+
+    <div class="mode-grid">
+      <div class="mode on">
+        <b>무료 기본 모드</b>
+        <p>컷마다 <b>피클 전달용 1컷 프롬프트 복사</b> → 받은 원화를 <b>이미지 넣기</b>. 돈이 들지 않아요.</p>
+      </div>
+      <div class="mode">
+        <b>선택형 API 자동 생성</b>
+        <p>OpenAI Images 키를 넣으면 컷마다 <b>무글씨 원화</b>를 1장씩 바로 만들 수 있어요. (키 값은 이 브라우저에만 저장 · 생성 요청만 OpenAI로 전송)</p>
+      </div>
+    </div>
+
+    <div class="keybox">
+      <label class="flabel" for="apiKey">OpenAI API 키 <small>(선택 · 안 넣어도 앱은 그대로 동작)</small></label>
+      <div class="keyrow">
+        <input id="apiKey" class="inp" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." />
+        <button class="btn primary sm" id="btnKeySave" type="button">저장</button>
+        <button class="btn ghost sm" id="btnKeyDelete" type="button">지우기</button>
+      </div>
+      <p class="note" id="keyState">키가 없어요. 무료 기본 모드로 진행할 수 있어요.</p>
+      <div class="genopts">
+        <label for="genQuality">품질</label>
+        <select id="genQuality" class="sel">
+          <option value="low">빠르게 (low)</option>
+          <option value="medium" selected>보통 (medium)</option>
+          <option value="high">높게 (high · 느리고 비쌈)</option>
+        </select>
+        <span class="warnmini">※ 생성은 1컷씩만 · 비용은 본인 키로 청구돼요</span>
+      </div>
+    </div>
+
+    <div class="genlist" id="genList"></div>
+  </section>
+
+  <!-- ================= 04 대사 합성 ================= -->
+  <section class="card step" id="s4">
+    <div class="step-head"><b class="no">04</b><span>한글 대사 자동 합성</span><small>1080×1350 · 4:5 세로</small></div>
+
+    <div class="slider-row">
+      <label for="fontScale">글자 크기</label>
+      <input id="fontScale" type="range" min="0.85" max="1.25" step="0.05" value="1" />
+      <output id="fontScaleOut">100%</output>
+    </div>
+    <div class="slider-row">
+      <label for="bubbleStyle">말풍선</label>
+      <select id="bubbleStyle" class="sel">
+        <option value="round" selected>둥근 흰 말풍선</option>
+        <option value="soft">크림 말풍선</option>
+      </select>
+    </div>
+    <p class="hint">
+      말풍선 문구는 각 컷 카드의 <b>대사·독백</b>, 하단 크림 박스는 <b>내레이션</b> 칸에서 와요.
+      꼬리 방향은 카드에서 <b>좌/우/상/하/없음</b>으로 골라요. (한 컷에 말풍선 하나 — 화자가 바뀌면 컷을 나눠 주세요)
+    </p>
+
+    <div class="grid-head">
+      <b>컷별 결과 미리보기</b>
+      <span class="note" id="renderNote">컷을 나누면 여기에 1080×1350 결과가 바로 보여요.</span>
+    </div>
+    <div class="thumb-grid" id="thumbGrid"></div>
+  </section>
+
+  <!-- ================= 05 검수 ================= -->
+  <section class="card step" id="s5">
+    <div class="step-head"><b class="no">05</b><span>최종 검수</span><small>미승인 컷이 있으면 내보내기 차단</small></div>
+
+    <div class="rev-summary" id="revSummary">
+      <div class="bar"><i id="revBar" style="width:0%"></i></div>
+      <p id="revText">아직 검수할 컷이 없어요.</p>
+    </div>
+    <p class="hint">컷마다 <b>세 가지 체크</b>를 모두 채우면 <b>승인</b>을 켤 수 있어요. 하나라도 풀면 승인도 같이 풀립니다.</p>
+    <div class="review-list" id="reviewList"></div>
+  </section>
+
+  <!-- ================= 06 저장 ================= -->
+  <section class="card step" id="s6">
+    <div class="step-head"><b class="no">06</b><span>일괄 저장</span><small>1080×1350 독립 PNG · 순서대로 ZIP</small></div>
+
+    <div class="export-box">
+      <p id="exportNote" class="export-note">검수를 마치면 <b>일괄 저장</b>이 열려요.</p>
+      <button class="btn primary big" id="btnExport" type="button" disabled>일괄 저장 (ZIP)</button>
+      <div class="btnrow center">
+        <button class="btn ghost sm" id="btnPreviewAll" type="button">전체 크게 보기</button>
+      </div>
+      <p class="note" id="exportDetail">파일 이름은 01.png, 02.png … 순서대로 담겨요.</p>
+    </div>
+    <ul class="rule-list">
+      <li>한 이미지에 한 컷 · 여러 컷 합치기/분할 금지</li>
+      <li>대사 임의 수정·추가 금지 · 오탈자 0</li>
+      <li>실명·신원 식별 정보 비노출</li>
+      <li>전체 컷 검수 통과 후 순서대로 한 번에 업로드</li>
+    </ul>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p>여기다툰 자동 제작실 V1.0 · 브라우저에서만 동작해요 (설치·로그인 없음)</p>
+  <p class="tiny">대본·그림체·참고 이미지·API 키는 이 기기 브라우저에만 저장됩니다.</p>
+</footer>
+
+<!-- 저장바 -->
+<div class="savebar" id="savebar">
+  <div class="sb-l">
+    <b id="sbCount">0컷</b>
+    <span id="sbState">대본을 붙여넣어 주세요</span>
+  </div>
+  <button class="btn primary" id="sbAction" type="button">검수 먼저</button>
+</div>
+
+<!-- 미리보기 모달 -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-in">
+    <div class="modal-head">
+      <b id="modalTitle">1컷</b>
+      <button class="xbtn" id="modalClose" type="button" aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body"><canvas id="modalCanvas" width="1080" height="1350"></canvas></div>
+    <div class="modal-foot">
+      <button class="btn ghost sm" id="modalPrev" type="button">◀ 이전</button>
+      <button class="btn ghost sm" id="modalNext" type="button">다음 ▶</button>
+      <button class="btn primary sm" id="modalSave" type="button">이 컷 PNG</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script src="./app.js?v=1"></script>
+</body>
+</html>
